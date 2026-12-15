@@ -232,12 +232,13 @@ def create_database():
 
 @app.before_request
 def require_login():
-
+    
     allowed_routes = [
     "login",
     "setup_admin",
     "static",
-    "public_home"
+    "public_home",
+    "public_complaint"
 ]
 
     if request.endpoint in allowed_routes:
