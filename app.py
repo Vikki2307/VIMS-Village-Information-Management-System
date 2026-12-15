@@ -397,6 +397,55 @@ def public_home():
         population=population
     )
     
+
+@app.route("/public/complaint", methods=["GET", "POST"])
+def public_complaint():
+
+    conn = get_db()
+
+    # Add missing complaint columns if needed
+    conn.execute("""
+        ALTER TABLE complaints
+        ADD COLUMN IF NOT EXISTS name TEXT
+    """)
+    conn.execute("""
+        ALTER TABLE complaints
+        ADD COLUMN IF NOT EXISTS phone TEXT
+    """)
+    conn.execute("""
+        ALTER TABLE complaints
+        ADD COLUMN IF NOT EXISTS description TEXT
+    """)
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        subject = request.form.get("subject", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not all([name, phone, subject, description]):
+            conn.close()
+            return "Please fill all complaint fields."
+
+        conn.execute("""
+            INSERT INTO complaints
+            (subject, name, phone, description)
+            VALUES (?, ?, ?, ?)
+        """, (subject, name, phone, description))
+
+        conn.commit()
+        conn.close()
+
+        return """
+        <h2>Complaint submitted successfully!</h2>
+        <a href="/public">Return to Home</a>
+        """
+
+    conn.close()
+
+    return render_template("public_complaint.html")
+    
 @app.route("/")
 def home():
 
