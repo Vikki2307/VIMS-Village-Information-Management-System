@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raise a Complaint - VIMS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5f9;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 40px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #0002;
+        }
+
+        h2 {
+            text-align: center;
+            color: #183b65;
+        }
+
+        input, textarea {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        a {
+            display: block;
+            text-align: center;
+            margin-top: 18px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h2>Raise a Complaint</h2>
+
+    {% if success %}
+        <p style="color:green; text-align:center;">
+            Complaint submitted successfully!
+        </p>
+    {% endif %}
+
+    <form method="POST">
+
+        <input type="text" name="name"
+               placeholder="Your Name" required>
+
+        <input type="tel" name="phone"
+               placeholder="Mobile Number" required>
+
+        <input type="text" name="subject"
+               placeholder="Complaint Subject" required>
+
+        <textarea name="description" rows="5"
+                  placeholder="Explain your complaint" required></textarea>
+
+        <button type="submit">Submit Complaint</button>
+
+    </form>
+
+    <a href="{{ url_for('public_home') }}">Back to Home</a>
+
+</div>
+</body>
+</html>
