@@ -43,6 +43,7 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 # DATABASE CONNECTION
 # ========================================
 
+
 class CompatibleCursor(psycopg.Cursor):
 
     def execute(self, query, params=None, **kwargs):
@@ -52,20 +53,6 @@ class CompatibleCursor(psycopg.Cursor):
 
 def get_db():
 
-    if not DATABASE_URL:
-        raise RuntimeError("DATABASE_URL is not configured")
-
-    return psycopg.connect(
-        DATABASE_URL,
-        row_factory=tuple_row,
-        cursor_factory=CompatibleCursor
-    )
-    class CompatibleCursor(psycopg.Cursor):
-
-    def execute(self, query, params=None, **kwargs):
-        query = query.replace("?", "%s")
-        return super().execute(query, params, **kwargs)
-        def get_db():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured")
 
