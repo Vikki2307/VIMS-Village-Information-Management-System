@@ -403,19 +403,18 @@ def public_complaint():
 
     conn = get_db()
 
-    # Add missing complaint columns if needed
-    conn.execute("""
-        ALTER TABLE complaints
-        ADD COLUMN IF NOT EXISTS name TEXT
-    """)
-    conn.execute("""
-        ALTER TABLE complaints
-        ADD COLUMN IF NOT EXISTS phone TEXT
-    """)
-    conn.execute("""
-        ALTER TABLE complaints
-        ADD COLUMN IF NOT EXISTS description TEXT
-    """)
+        # Add missing complaint columns if needed
+    existing_columns = [
+        row[1] for row in conn.execute(
+            "PRAGMA table_info(complaints)"
+        ).fetchall()
+    ]
+
+    for column in ["name", "phone", "description"]:
+        if column not in existing_columns:
+            conn.execute(
+                f"ALTER TABLE complaints ADD COLUMN {column} TEXT"
+            )
 
     if request.method == "POST":
 
