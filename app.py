@@ -48,6 +48,23 @@ class CompatibleCursor(psycopg.Cursor):
     def execute(self, query, params=None, **kwargs):
         query = query.replace("?", "%s")
         return super().execute(query, params, **kwargs)
+
+
+def get_db():
+
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL is not configured")
+
+    return psycopg.connect(
+        DATABASE_URL,
+        row_factory=tuple_row,
+        cursor_factory=CompatibleCursor
+    )
+    class CompatibleCursor(psycopg.Cursor):
+
+    def execute(self, query, params=None, **kwargs):
+        query = query.replace("?", "%s")
+        return super().execute(query, params, **kwargs)
         def get_db():
     if not DATABASE_URL:
         raise RuntimeError("DATABASE_URL is not configured")
