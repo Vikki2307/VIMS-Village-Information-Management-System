@@ -253,60 +253,38 @@ def require_login():
 # ========================================
 # FIRST ADMIN SETUP
 # ========================================
+@app.route("/login", methods=["GET", "POST"])
+def login():
 
-@app.route("/setup", methods=["GET", "POST"])
-def setup_admin():
-
-    conn = get_db()
-    admin = conn.execute(
-        "SELECT id FROM admins LIMIT 1"
-    ).fetchone()
-    conn.close()
-
-    if admin:
-        return redirect(url_for("login"))
+    if "admin_id" in session:
+        return redirect(url_for("home"))
 
     if request.method == "POST":
 
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        if not username or not password:
-            return "Username and password are required", 400
-
-        if len(password) < 8:
-            return "Password must contain at least 8 characters", 400
-
-        password_hash = generate_password_hash(password)
-
         conn = get_db()
 
-        try:
-            conn.execute("""
-                INSERT INTO admins (username, password_hash)
-                VALUES (?, ?)
-            """, (username, password_hash))
-
-            conn.commit()
-
-            admin_id = conn.execute(
-                "SELECT id FROM admins WHERE username = ?",
-                (username,)
-            ).fetchone()[0]
-
-        except psycopg.errors.UniqueViolation:
-            conn.close()
-            return "Username already exists", 400
+        admin = conn.execute("""
+            SELECT id, password_hash
+            FROM admins
+            WHERE username = ?
+        """, (username,)).fetchone()
 
         conn.close()
 
-        session.clear()
-        session["admin_id"] = admin_id
+        if admin and check_password_hash(admin[1], password):
+            session.clear()
+            session["admin_id"] = admin[0]
+            return redirect(url_for("home"))
 
-        return redirect(url_for("home"))
+        return render_template(
+            "login.html",
+            error="Invalid username or password"
+        )
 
-    return render_template("setup_admin.html")
-
+    return render_template("login.html")
 
 # ========================================
 # ADMIN LOGIN
