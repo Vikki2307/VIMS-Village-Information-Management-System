@@ -292,6 +292,10 @@ def login():
 # ADMIN LOGIN
 # ========================================
 
+# ========================================
+# ADMIN LOGIN
+# ========================================
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -305,16 +309,16 @@ def login():
 
         conn = get_db()
 
-        admin = conn.execute("""
-            SELECT id, password_hash
-            FROM admins
-            WHERE username = ?
-        """, (username,)).fetchone()
-
-        conn.close()
+        try:
+            admin = conn.execute("""
+                SELECT id, password_hash
+                FROM admins
+                WHERE username = ?
+            """, (username,)).fetchone()
+        finally:
+            conn.close()
 
         if admin and check_password_hash(admin[1], password):
-    print("ADMIN NOT FOUND")
             session.clear()
             session["admin_id"] = admin[0]
             return redirect(url_for("home"))
@@ -325,18 +329,6 @@ def login():
         )
 
     return render_template("login.html")
-
-
-# ========================================
-# ADMIN LOGOUT
-# ========================================
-
-@app.route("/logout", methods=["POST"])
-def logout():
-
-    session.clear()
-    return redirect(url_for("login"))
-
 
 # ========================================
 # DASHBOARD
