@@ -333,7 +333,11 @@ def login():
 
         conn.close()
 
-        if admin and check_password_hash(admin[1], password):
+        if admin:
+    print("ADMIN FOUND:", admin[0])
+    print("HASH CHECK:", check_password_hash(admin[1], password))
+else:
+    print("ADMIN NOT FOUND")
             session.clear()
             session["admin_id"] = admin[0]
             return redirect(url_for("home"))
