@@ -253,6 +253,7 @@ def require_login():
 # ========================================
 # FIRST ADMIN SETUP
 # ========================================
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -266,13 +267,14 @@ def login():
 
         conn = get_db()
 
-        admin = conn.execute("""
-            SELECT id, password_hash
-            FROM admins
-            WHERE username = ?
-        """, (username,)).fetchone()
-
-        conn.close()
+        try:
+            admin = conn.execute("""
+                SELECT id, password_hash
+                FROM admins
+                WHERE username = ?
+            """, (username,)).fetchone()
+        finally:
+            conn.close()
 
         if admin and check_password_hash(admin[1], password):
             session.clear()
