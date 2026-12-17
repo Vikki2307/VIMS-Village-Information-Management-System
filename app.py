@@ -442,15 +442,18 @@ def public_complaint():
 # ADMIN DASHBOARD
 # ========================================
 
+
 @app.route("/")
 def home():
 
     conn = get_db()
 
     try:
-        cursor = conn.cursor()
+        # --------------------------------
+        # FAMILY-WISE POPULATION
+        # --------------------------------
 
-        cursor.execute("""
+        family_list = conn.execute("""
             SELECT
                 f.id,
                 f.family_name,
@@ -462,11 +465,13 @@ def home():
                 ) + 1 AS total_members
             FROM families f
             ORDER BY f.id ASC
-        """)
+        """).fetchall()
 
-        family_list = cursor.fetchall()
+        # --------------------------------
+        # MAIN STATISTICS
+        # --------------------------------
 
-        citizens_count = cursor.execute("""
+        citizens_count = conn.execute("""
             SELECT
                 (SELECT COUNT(*) FROM families) +
                 (SELECT COUNT(*) FROM family_members)
@@ -474,24 +479,109 @@ def home():
 
         families_count = len(family_list)
 
-        announcements_count = cursor.execute(
+        announcements_count = conn.execute(
             "SELECT COUNT(*) FROM announcements"
         ).fetchone()[0]
 
-        complaints_count = cursor.execute(
+        complaints_count = conn.execute(
             "SELECT COUNT(*) FROM complaints"
         ).fetchone()[0]
+
+        # --------------------------------
+        # GENDER ANALYTICS
+        # Includes family heads and members
+        # --------------------------------
+
+        gender_rows = conn.execute("""
+            SELECT head_gender AS gender
+            FROM families
+
+            UNION ALL
+
+            SELECT gender
+            FROM family_members
+        """).fetchall()
+
+        gender_counts = {
+            "Male": 0,
+            "Female": 0,
+            "Other": 0
+        }
+
+        for row in gender_rows:
+            gender = (row[0] or "").strip().lower()
+
+            if gender in ("male", "m"):
+                gender_counts["Male"] += 1
+            elif gender in ("female", "f"):
+                gender_counts["Female"] += 1
+            elif gender:
+                gender_counts["Other"] += 1
+
+        # --------------------------------
+        # AGE GROUP ANALYTICS
+        # --------------------------------
+
+        age_rows = conn.execute("""
+            SELECT head_age AS age
+            FROM families
+
+            UNION ALL
+
+            SELECT age
+            FROM family_members
+        """).fetchall()
+
+        age_counts = {
+            "Under 18": 0,
+            "18–35": 0,
+            "36–60": 0,
+            "Above 60": 0,
+            "Unknown": 0
+        }
+
+        for row in age_rows:
+            age = row[0]
+
+            if age is None:
+                age_counts["Unknown"] += 1
+            elif age < 18:
+                age_counts["Under 18"] += 1
+            elif age <= 35:
+                age_counts["18–35"] += 1
+            elif age <= 60:
+                age_counts["36–60"] += 1
+            else:
+                age_counts["Above 60"] += 1
+
+        # --------------------------------
+        # RECENT ANNOUNCEMENTS
+        # --------------------------------
+
+        recent_announcements = conn.execute("""
+            SELECT id, title
+            FROM announcements
+            ORDER BY id DESC
+            LIMIT 5
+        """).fetchall()
 
     finally:
         conn.close()
 
     return render_template(
         "index.html",
+
         citizens=citizens_count,
         families=families_count,
         announcements=announcements_count,
         complaints=complaints_count,
-        family_list=family_list
+
+        family_list=family_list,
+
+        gender_counts=gender_counts,
+        age_counts=age_counts,
+
+        recent_announcements=recent_announcements
     )
 
 
