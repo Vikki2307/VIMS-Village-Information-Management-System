@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIMS Digital Citizen ID</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px #0002;
+        }
+
+        h2 {
+            text-align: center;
+            color: #173b72;
+        }
+
+        .card {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            border: 2px solid #173b72;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .details {
+            flex: 1;
+            line-height: 1.8;
+        }
+
+        .details h3 {
+            color: #173b72;
+        }
+
+        .qr {
+            width: 125px;
+            text-align: center;
+        }
+
+        .qr img {
+            width: 120px;
+            height: 120px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        a, button {
+            background: #173b72;
+            color: white;
+            padding: 11px 18px;
+            border: none;
+            border-radius: 7px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .back {
+            background: #555;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                margin: 0 auto;
+            }
+
+            .buttons {
+                display: none;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .card {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>VIMS DIGITAL CITIZEN ID</h2>
+
+    <div class="card">
+
+        <div class="details">
+
+            <h3>{{ citizen.name }}</h3>
+
+            <p><b>Citizen ID:</b> {{ citizen.display_id }}</p>
+
+            <p><b>Age:</b> {{ citizen.age or 'N/A' }}</p>
+
+            <p><b>Gender:</b> {{ citizen.gender or 'N/A' }}</p>
+
+            <p><b>Family:</b> {{ citizen.family_name or 'N/A' }}</p>
+
+            <p><b>Address:</b> {{ citizen.address or 'N/A' }}</p>
+
+            <p><b>Status:</b> Verified ID</p>
+
+        </div>
+
+        <div class="qr">
+            <img src="data:image/png;base64,{{ qr_base64 }}" alt="Verification QR Code">
+            <p>Scan to Verify</p>
+        </div>
+
+    </div>
+
+    <div class="buttons">
+
+        <a href="{{ url_for('download_citizen_id', citizen_id=citizen.display_id) }}">
+            Download PDF
+        </a>
+
+        <button onclick="window.print()">
+            Print ID
+        </button>
+
+        <a href="{{ url_for('citizens') }}" class="back">
+            Back
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

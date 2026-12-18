@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIMS ID Verification</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .box {
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            width: 90%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 4px 15px #0002;
+        }
+
+        h2 {
+            color: #173b72;
+        }
+
+        .verified {
+            color: green;
+            font-weight: bold;
+        }
+
+        .invalid {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="box">
+
+    <h2>VIMS</h2>
+
+    {% if valid %}
+
+        <h3 class="verified">✓ Citizen Verified</h3>
+
+        <p><b>Name:</b> {{ citizen.name }}</p>
+
+        <p><b>Citizen ID:</b> {{ citizen.display_id }}</p>
+
+        <p>This citizen ID is valid.</p>
+
+    {% else %}
+
+        <h3 class="invalid">✕ Invalid ID</h3>
+
+        <p>This citizen ID could not be verified.</p>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>
