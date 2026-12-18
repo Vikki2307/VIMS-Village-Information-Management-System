@@ -895,7 +895,7 @@ def download_citizen_id(citizen_id):
 
     pdf.setFillColor(colors.white)
     pdf.setFont("Helvetica-Bold", 10)
-    pdf.drawString(6 * mm, card_height - 8 * mm, "YAMANUR VIMS")
+    pdf.drawString(6 * mm, card_height - 8 * mm, "VIMS")
 
     pdf.setFont("Helvetica", 6)
     pdf.drawRightString(
@@ -1690,7 +1690,7 @@ def export_citizens():
 
     workbook = Workbook()
     sheet = workbook.active
-    sheet.title = "Village Citizens"
+    sheet.title = "VIMS Citizens"
 
     sheet.append([
         "Name", "Relationship", "Age", "Gender",
@@ -1712,7 +1712,7 @@ def export_citizens():
     return send_file(
         output,
         as_attachment=True,
-        download_name="Yamanur_Village_Citizens.xlsx",
+        download_name="VIMS_Citizens.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
@@ -1759,7 +1759,7 @@ def export_citizens_pdf():
 
     styles = getSampleStyleSheet()
     elements = [
-        Paragraph("Yamanur Village - Citizens List", styles["Title"]),
+        Paragraph("VIMS - Citizens List", styles["Title"]),
         Spacer(1, 20)
     ]
 
@@ -1799,7 +1799,7 @@ def export_citizens_pdf():
     return send_file(
         output,
         as_attachment=True,
-        download_name="Yamanur_Village_Citizens.pdf",
+        download_name="VIMS_Citizens.pdf",
         mimetype="application/pdf"
     )
 
