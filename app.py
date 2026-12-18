@@ -19,6 +19,9 @@ from reportlab.lib.styles import getSampleStyleSheet
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
+import qrcode
+from reportlab.lib.pagesizes import ID
+from reportlab.lib.units import mm
 
 app = Flask(__name__)
 
