@@ -1,4 +1,9 @@
-from flask import Flask, render_template, request, redirect, url_for, session, send_file
+
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, session, send_file
+)
+
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -9,19 +14,28 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import tuple_row
+
 from openpyxl import Workbook
+
+import qrcode
+
+from itsdangerous import URLSafeSerializer, BadSignature
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+from reportlab.platypus import (
+    SimpleDocTemplate, Table, TableStyle,
+    Paragraph, Spacer
+)
 from reportlab.lib.styles import getSampleStyleSheet
 
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import (
+    generate_password_hash, check_password_hash
+)
 from werkzeug.utils import secure_filename
-
-import qrcode
-from reportlab.lib.pagesizes import ID
-from reportlab.lib.units import mm
 
 app = Flask(__name__)
 
@@ -186,7 +200,8 @@ def require_login():
         "setup_admin",
         "static",
         "public_home",
-        "public_complaint"
+        "public_complaint",
+        "verify_citizen"
     ]
 
     if request.endpoint in allowed_routes:
@@ -742,6 +757,253 @@ def citizens():
         "citizens.html",
         citizens=citizen_list,
         search=search
+    )
+
+
+# ========================================
+# DIGITAL CITIZEN ID CARD
+# ========================================
+
+def get_vims_citizen(display_id):
+    """
+    Find a family head or family member using the existing display ID.
+    No database schema changes are required.
+    """
+
+    conn = get_db()
+
+    try:
+        citizen = conn.execute("""
+            SELECT *
+            FROM (
+                SELECT
+                    (2000000000 + f.id) AS display_id,
+                    f.family_head AS name,
+                    'Head' AS relationship,
+                    f.head_age AS age,
+                    f.head_gender AS gender,
+                    f.head_phone AS phone,
+                    f.family_name AS family_name,
+                    f.address AS address
+                FROM families f
+
+                UNION ALL
+
+                SELECT
+                    (1000000000 + fm.id) AS display_id,
+                    fm.member_name AS name,
+                    fm.relationship AS relationship,
+                    fm.age AS age,
+                    fm.gender AS gender,
+                    fm.phone AS phone,
+                    f.family_name AS family_name,
+                    f.address AS address
+                FROM family_members fm
+                JOIN families f ON f.id = fm.family_id
+            ) AS all_citizens
+            WHERE display_id = ?
+            LIMIT 1
+        """, (display_id,)).fetchone()
+
+        return citizen
+
+    finally:
+        conn.close()
+
+
+def get_citizen_verification_url(display_id):
+    serializer = URLSafeSerializer(
+        app.secret_key,
+        salt="vims-citizen-verification-v1"
+    )
+
+    token = serializer.dumps({"citizen_id": display_id})
+
+    return url_for(
+        "verify_citizen",
+        token=token,
+        _external=True
+    )
+
+
+@app.route("/citizen_id/<int:citizen_id>")
+def citizen_id_card(citizen_id):
+
+    citizen = get_vims_citizen(citizen_id)
+
+    if citizen is None:
+        return "Citizen not found", 404
+
+    verification_url = get_citizen_verification_url(citizen_id)
+
+    return render_template(
+        "citizen_id.html",
+        citizen=citizen,
+        verification_url=verification_url
+    )
+
+
+@app.route("/citizen_id/<int:citizen_id>/pdf")
+def download_citizen_id(citizen_id):
+
+    citizen = get_vims_citizen(citizen_id)
+
+    if citizen is None:
+        return "Citizen not found", 404
+
+    verification_url = get_citizen_verification_url(citizen_id)
+
+    output = BytesIO()
+
+    card_width = 86 * mm
+    card_height = 54 * mm
+
+    pdf = canvas.Canvas(
+        output,
+        pagesize=(card_width, card_height)
+    )
+
+    # Card background and header.
+    pdf.setFillColor(colors.HexColor("#f8fafc"))
+    pdf.roundRect(
+        2 * mm, 2 * mm,
+        card_width - 4 * mm,
+        card_height - 4 * mm,
+        3 * mm,
+        fill=1,
+        stroke=0
+    )
+
+    pdf.setFillColor(colors.HexColor("#173b72"))
+    pdf.roundRect(
+        2 * mm,
+        card_height - 15 * mm,
+        card_width - 4 * mm,
+        13 * mm,
+        3 * mm,
+        fill=1,
+        stroke=0
+    )
+    pdf.rect(
+        2 * mm,
+        card_height - 15 * mm,
+        card_width - 4 * mm,
+        3 * mm,
+        fill=1,
+        stroke=0
+    )
+
+    pdf.setFillColor(colors.white)
+    pdf.setFont("Helvetica-Bold", 10)
+    pdf.drawString(6 * mm, card_height - 8 * mm, "YAMANUR VIMS")
+
+    pdf.setFont("Helvetica", 6)
+    pdf.drawRightString(
+        card_width - 6 * mm,
+        card_height - 8 * mm,
+        "DIGITAL CITIZEN ID"
+    )
+
+    # Citizen information.
+    name = str(citizen[1] or "Not provided")
+    relationship = str(citizen[2] or "Citizen")
+    age = str(citizen[3]) if citizen[3] is not None else "Not provided"
+    gender = str(citizen[4] or "Not provided")
+    family_name = str(citizen[6] or "Not provided")
+    address = str(citizen[7] or "Not provided")
+    display_id = str(citizen[0])
+
+    pdf.setFillColor(colors.HexColor("#111827"))
+    pdf.setFont("Helvetica-Bold", 9)
+    pdf.drawString(6 * mm, card_height - 22 * mm, name[:30])
+
+    pdf.setFont("Helvetica", 7)
+    pdf.drawString(6 * mm, card_height - 28 * mm, f"VIMS ID: {display_id}")
+    pdf.drawString(6 * mm, card_height - 34 * mm, f"Relation: {relationship[:20]}")
+    pdf.drawString(6 * mm, card_height - 40 * mm, f"Age: {age}    Gender: {gender[:12]}")
+    pdf.drawString(6 * mm, card_height - 46 * mm, f"Family: {family_name[:24]}")
+
+    # QR code contains only a signed verification URL.
+    qr_image = qrcode.make(verification_url)
+    qr_buffer = BytesIO()
+    qr_image.save(qr_buffer, format="PNG")
+    qr_buffer.seek(0)
+
+    pdf.drawImage(
+        ImageReader(qr_buffer),
+        card_width - 25 * mm,
+        7 * mm,
+        width=19 * mm,
+        height=19 * mm,
+        preserveAspectRatio=True,
+        mask="auto"
+    )
+
+    pdf.setFillColor(colors.HexColor("#475569"))
+    pdf.setFont("Helvetica", 5)
+    pdf.drawRightString(
+        card_width - 5 * mm,
+        5 * mm,
+        "Scan QR to verify"
+    )
+
+    pdf.save()
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=f"VIMS_Citizen_ID_{display_id}.pdf",
+        mimetype="application/pdf"
+    )
+
+
+@app.route("/verify-citizen")
+def verify_citizen():
+
+    token = request.args.get("token", "")
+
+    if not token:
+        return render_template(
+            "verify_citizen.html",
+            verified=False,
+            citizen=None
+        )
+
+    serializer = URLSafeSerializer(
+        app.secret_key,
+        salt="vims-citizen-verification-v1"
+    )
+
+    try:
+        payload = serializer.loads(token)
+        citizen_id = int(payload["citizen_id"])
+    except (BadSignature, KeyError, TypeError, ValueError):
+        return render_template(
+            "verify_citizen.html",
+            verified=False,
+            citizen=None
+        )
+
+    citizen = get_vims_citizen(citizen_id)
+
+    if citizen is None:
+        return render_template(
+            "verify_citizen.html",
+            verified=False,
+            citizen=None
+        )
+
+    # Public verification deliberately shows only the name and ID.
+    public_citizen = {
+        "name": citizen[1],
+        "display_id": citizen[0]
+    }
+
+    return render_template(
+        "verify_citizen.html",
+        verified=True,
+        citizen=public_citizen
     )
 
 
